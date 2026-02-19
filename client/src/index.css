@@ -43,9 +43,9 @@
   --chart-3: 42 93% 56%;
   --chart-4: 147 79% 42%;
   --chart-5: 341 75% 51%;
-  --font-sans: 'Poppins', sans-serif;
-  --font-serif: 'Poppins', sans-serif;
-  --font-mono: Menlo, monospace;
+  --font-sans: 'Inter', sans-serif;
+  --font-serif: 'Lora', serif;
+  --font-mono: 'JetBrains Mono', monospace;
   --radius: 0.8rem;
   --shadow-2xs: 0px 2px 0px 0px hsl(342 85% 53% / 0.00);
   --shadow-xs: 0px 2px 0px 0px hsl(342 85% 53% / 0.00);

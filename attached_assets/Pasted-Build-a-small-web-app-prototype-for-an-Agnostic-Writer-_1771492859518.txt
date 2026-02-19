@@ -1,0 +1,139 @@
+Build a small web app prototype for an “Agnostic Writer IDE” that supports multiple domains (fiction, technical writing, project docs) via configurable “packs” of spec templates.
+
+Goal
+- The IDE stores two things:
+  1) Draft content organized into structural nodes (e.g., part/chapter/scene/section/movement)
+  2) Specs (entities, rules/invariants, glossary, timeline, etc.) defined by a selected Pack
+- Main friction to solve: I want a single “Review Structure” button that lets me click through structural nodes without hunting across separate docs.
+
+Tech requirements
+- Use React + TypeScript + Vite (preferred) or Next.js if easier.
+- No backend. Use in-memory JSON + localStorage persistence.
+- Styling: clean IDE-like layout. Dark mode toggle.
+- Do NOT add authentication.
+
+Core concepts (keep it generic)
+1) Pack
+- A Pack defines:
+  - specTypes: a list of spec templates (fields, validations, default tags)
+  - structureSchema: what node types exist (e.g., Part/Chapter/Scene OR Section/Subsection)
+  - defaultRules: reusable invariants/checks
+2) SpecItem
+- A SpecItem is a typed record with a dynamic schema defined by the Pack.
+3) StructureNode
+- A StructureNode is a node in a tree (work -> ... -> node). Each node can link to:
+  - draft text
+  - attached spec items
+  - scoped rules/invariants
+
+Data model (create mock data)
+Create src/data/packs.ts with at least 2 packs:
+- “Fiction Pack” (example templates: Character, Location, Object, Rule/Invariant)
+- “Technical Spec Pack” (example templates: Component, Requirement, API Endpoint, Term/Glossary, Rule/Invariant)
+
+Create src/data/project.ts with a sample project that can switch packs:
+- project: { id, name, activePackId }
+- structureNodes: [{
+    id,
+    type,                  // e.g. "Chapter" or "Section" depending on pack
+    title,
+    summary,
+    parentId: string|null,
+    order: number,
+    draft: { status: "not_started"|"drafted"|"revised"|"locked", text: string },
+    attachedSpecItemIds: string[],
+    scopedRuleIds: string[]
+  }]
+- specItems: [{
+    id,
+    typeId,                // references a pack specType id
+    title,
+    tags: string[],
+    fields: Record<string, any>,     // dynamic fields per specType
+    evidenceLinks: { nodeId, quote?: string }[]
+  }]
+- rules: [{
+    id,
+    severity: "error"|"warn"|"info",
+    scope: "global"|"node",
+    statement: string,
+    hints?: string[],
+    checks?: { kind: "textIncludes"|"textExcludes"|"regex", value: string }[]  // lightweight prototype checks
+  }]
+
+UI layout
+Top bar:
+- Project name
+- Pack selector dropdown (switch between packs; re-render schemas/templates)
+- Buttons:
+  - “Review Structure” (primary)
+  - “Run Checks”
+  - Dark mode toggle
+
+When NOT in review mode:
+- Dashboard summary:
+  - counts: nodes, spec items by type, open errors/warnings
+  - quick links: most recently edited nodes/specs
+
+When in “Review Structure” mode:
+- 3-column layout:
+
+Left: Structure tree / list
+- Tree or grouped list (by parent) showing nodes in order
+- Each node shows: title, status badge
+- Search box filters nodes by title/summary
+- Keyboard shortcuts:
+  - j/k moves selection
+  - Enter opens selected node
+
+Middle: Draft pane
+- Header: node type + title
+- Status dropdown
+- Text editor (textarea is fine) with autosave to localStorage
+- Buttons:
+  - “Copy link” (URL hash like #node-123)
+  - “Open next/previous node”
+
+Right: “Specs & Rules” pane with tabs
+- Tab 1: “Attached Specs”
+  - list spec items attached to this node
+  - click opens a spec item detail drawer
+  - button “Attach existing spec”
+- Tab 2: “Node Rules”
+  - show scoped rules + global rules as checklist
+  - allow “Mark reviewed” per node (stored in localStorage)
+
+Spec item detail drawer/modal
+- Shows fields dynamically based on the active Pack’s specType schema:
+  - render text inputs, selects, arrays (basic)
+  - save to localStorage
+- Shows evidence links (which nodes reference this spec item)
+
+Run Checks behavior (simple local prototype)
+- Clicking “Run Checks” opens a results drawer/modal:
+  - list global rules and node-scoped rules
+  - for each rule show pass/fail/unknown
+- Implement 3 simple check kinds:
+  1) textIncludes: pass if node draft text includes value (case-insensitive)
+  2) textExcludes: fail if node draft text includes value
+  3) regex: pass/fail based on regex match
+- If a rule has no checks, mark “unknown”.
+
+Routing
+- Use URL hash or route param to open a node directly (/review#node-123).
+- Preserve selected node on refresh.
+
+Deliverables
+- Working Replit project with README:
+  - npm install, npm run dev
+  - how to add a new Pack (edit packs.ts)
+- Keep code componentized:
+  - components/TopBar, StructureTree, DraftPane, SpecsRulesPane, SpecItemDrawer, RunChecksModal
+- Provide mock data for both packs so switching packs visibly changes:
+  - available spec types
+  - structure node type labels
+  - right-pane spec field rendering
+
+Constraints
+- This prototype must be pack-agnostic: do not hardcode fiction-specific labels in components.
+- All domain-specific naming must come from Pack configuration.

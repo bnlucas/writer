@@ -5,9 +5,18 @@ import { getDefaultProjectData } from "@/data/project";
 
 const STORAGE_KEY = "agnostic-writer-ide";
 const REVIEWED_KEY = "agnostic-writer-reviewed";
+const DATA_VERSION_KEY = "agnostic-writer-version";
+const CURRENT_DATA_VERSION = "2";
 
 function loadFromStorage(): ProjectData | null {
   try {
+    const version = localStorage.getItem(DATA_VERSION_KEY);
+    if (version !== CURRENT_DATA_VERSION) {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(REVIEWED_KEY);
+      localStorage.setItem(DATA_VERSION_KEY, CURRENT_DATA_VERSION);
+      return null;
+    }
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
   } catch {}
@@ -72,11 +81,10 @@ export function useProjectStore() {
 
   const switchPack = useCallback((packId: string) => {
     const newData = getDefaultProjectData(packId);
-    newData.project.name = data.project.name;
     setData(newData);
     setSelectedNodeId(null);
     setReviewedNodes(new Set());
-  }, [data.project.name]);
+  }, []);
 
   const updateProjectName = useCallback((name: string) => {
     setData((prev) => ({ ...prev, project: { ...prev.project, name } }));
